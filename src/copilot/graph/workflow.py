@@ -1,6 +1,7 @@
 from typing import Any
 
 from langchain_core.language_models.chat_models import BaseChatModel
+from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import BaseTool
 from langgraph.graph import END, START, StateGraph
 
@@ -87,6 +88,7 @@ def build_research_graph(
             "status": "completed" if not critique.revision_needed else "needs_revision",
         }
 
+    # pyrefly: ignore[bad-specialization]
     graph = StateGraph(ResearchState)
     graph.add_node("planner", planner_node)
     graph.add_node("researcher", researcher_node)
@@ -110,3 +112,32 @@ def build_research_graph(
         checkpointer=checkpointer,
         interrupt_before=interrupt_before,
     )
+
+def build_hitl_research_graph(
+    checkpointer: Any,
+    llm: BaseChatModel | None = None,
+) -> Any:
+    """Build the research graph configured to pause before research for human approval."""
+    return build_research_graph(
+        llm=llm,
+        checkpointer=checkpointer,
+        interrupt_before=["researcher"],
+    )
+
+
+async def resume_research_graph(
+    graph: Any,
+    thread_id: str,
+    updated_plan: list[str] | None = None,
+) -> dict[str, Any]:
+    """Optionally update the planned sub-questions and resume an interrupted graph run."""
+    config: RunnableConfig = {"configurable": {"thread_id": thread_id}}
+
+    if updated_plan is not None:
+        await graph.aupdate_state(
+            config,
+            {"plan": updated_plan, "status": "approved"},
+        )
+
+    result: dict[str, Any] = await graph.ainvoke(None, config=config)
+    return result

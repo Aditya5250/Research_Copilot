@@ -57,6 +57,30 @@ class DocumentChunk(Base):
     document: Mapped["Document"]= relationship(back_populates="chunks")
 
 
+# Table to track every research sessions so user can view and resume past runs.
+
+class ResearchRun(Base):
+    """Tracks high-level metadata and outcomes for each research workflow execution."""
+
+    __tablename__ = "research_runs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    thread_id: Mapped[str] = mapped_column(String(128), unique=True, nullable=False, index=True)
+    topic: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(String(50), default="initialized", nullable=False)
+    critique_score: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    final_report: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+
+
 async def init_db(engine: AsyncEngine) -> None:
     """Enable pgvector extension and create all database tables."""
 
