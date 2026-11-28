@@ -25,6 +25,10 @@ class Settings(BaseSettings):
     default_llm_provider: Literal["anthropic", "openai"] = "anthropic"
     default_model_name: str = "claude-3-5-sonnet-20241022"
 
+    # Embedding / RAG
+    embedding_model: str = "text-embedding-3-small"
+    embedding_dimension: int = 1536
+
     # Web Search
     tavily_api_key: str | None = None
 
