@@ -108,5 +108,5 @@ def build_research_graph(
 
     return graph.compile(
         checkpointer=checkpointer,
-        interrupt_before=interrupt_before or [],
+        interrupt_before=interrupt_before,
     )
