@@ -1,21 +1,29 @@
+import logging
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.exc import SQLAlchemyError
 
 from copilot.api.routes import router as api_router
 from copilot.config import get_settings
+from copilot.db.models import init_db
+from copilot.db.session import engine
 
 settings = get_settings()
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Application lifespan manager for setup and teardown."""
-    # Startup actions
+    try:
+        await init_db(engine)
+    except (SQLAlchemyError, OSError) as exc:
+        logger.warning("Database initialization skipped on startup: %s", exc)
     yield
-    # Shutdown actions
+    await engine.dispose()
 
 
 def create_app() -> FastAPI:
