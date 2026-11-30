@@ -1,10 +1,17 @@
 import os
+import sys
+from pathlib import Path
 
 import httpx
 import streamlit as st
-from components.plan_viewer import render_plan_approval
-from components.progress_stream import stream_sse_events
-from components.report_renderer import render_final_report
+
+_ROOT_DIR = str(Path(__file__).resolve().parent.parent)
+if _ROOT_DIR not in sys.path:
+    sys.path.insert(0, _ROOT_DIR)
+
+from frontend.components.plan_viewer import render_plan_approval
+from frontend.components.progress_stream import stream_sse_events
+from frontend.components.report_renderer import render_final_report
 
 API_BASE_URL = os.getenv("API_BASE_URL", "http://localhost:8000/api")
 
