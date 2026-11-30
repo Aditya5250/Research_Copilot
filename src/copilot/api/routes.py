@@ -4,7 +4,6 @@ from collections.abc import AsyncGenerator, AsyncIterator
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
-from langchain_core.runnables import RunnableConfig
 from sqlalchemy import select, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -23,6 +22,7 @@ from copilot.db.session import get_db_session
 from copilot.graph.checkpointer import get_postgres_checkpointer
 from copilot.graph.state import ResearchState
 from copilot.graph.workflow import build_hitl_research_graph
+from copilot.observability.langfuse import build_runnable_config
 from copilot.rag.ingest import ingest_pdf
 
 router = APIRouter()
@@ -112,7 +112,7 @@ async def stream_research(
     )
 
     graph = build_hitl_research_graph(checkpointer=checkpointer)
-    config: RunnableConfig = {"configurable": {"thread_id": thread_id}}
+    config = build_runnable_config(thread_id)
 
     async def event_generator() -> AsyncGenerator[dict[str, str], None]:
         yield _sse_event("started", {"thread_id": thread_id, "topic": request.topic})
@@ -156,7 +156,7 @@ async def approve_and_resume(
 ) -> EventSourceResponse:
     """Approve or edit the research plan and stream the remaining workflow execution."""
     graph = build_hitl_research_graph(checkpointer=checkpointer)
-    config: RunnableConfig = {"configurable": {"thread_id": request.thread_id}}
+    config = build_runnable_config(request.thread_id)
 
     if request.updated_plan is not None:
         await graph.aupdate_state(

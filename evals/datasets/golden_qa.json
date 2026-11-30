@@ -1,0 +1,30 @@
+[
+    {
+        "id": "ev-battery-india-china",
+        "question": "Compare the EV battery manufacturing market in India vs. China.",
+        "expected_facts": [
+            "China",
+            "LFP",
+            "PLI",
+            "CATL",
+            "supply chain"
+        ],
+        "reference_context": [
+            "China dominates global EV battery manufacturing with over 70% cell production share led by CATL and BYD, heavily utilizing LFP chemistry.",
+            "India is scaling domestic cell manufacturing through the Production Linked Incentive (PLI) scheme for Advanced Chemistry Cells (ACC)."
+        ]
+    },
+    {
+        "id": "rag-hybrid-architecture",
+        "question": "What are the benefits of combining pgvector RAG with live web search in an AI research agent?",
+        "expected_facts": [
+            "pgvector",
+            "citations",
+            "real-time",
+            "private documents"
+        ],
+        "reference_context": [
+            "pgvector enables semantic search over private uploaded PDFs in PostgreSQL, while web search tools like Tavily provide real-time external information with URL citations."
+        ]
+    }
+]
