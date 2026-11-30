@@ -1,6 +1,7 @@
 from langchain_core.tools import tool
 from pydantic import BaseModel, Field
 from tavily import TavilyClient
+from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_exponential
 
 from copilot.config import get_settings
 
@@ -12,6 +13,14 @@ class WebSearchResult(BaseModel):
     score: float = Field(default=0.0, description="Relevance score from Tavily")
 
 
+
+
+@retry(
+    stop=stop_after_attempt(3),
+    wait=wait_exponential(multiplier=1, min=1, max=8),
+    retry=retry_if_exception_type((ConnectionError, TimeoutError, OSError)),
+    reraise=True,
+)
 def run_tavily_search(query: str, max_results: int = 5) -> list[WebSearchResult]:
     """Executing a web search via Tavily and return structured results."""
     settings = get_settings()
@@ -37,6 +46,10 @@ def run_tavily_search(query: str, max_results: int = 5) -> list[WebSearchResult]
         )
     return results
 
+    
+
+
+
 
 @tool("web_search")
 def web_search_tool(query: str, max_results: int = 5) -> str:
@@ -55,3 +68,5 @@ def web_search_tool(query: str, max_results: int = 5) -> str:
             f"[{idx}] {res.title}\nURL: {res.url}\nSnippet: {res.content}"
         )
     return "\n\n".join(formatted)
+
+

@@ -22,6 +22,11 @@ from copilot.db.session import get_db_session
 from copilot.graph.checkpointer import get_postgres_checkpointer
 from copilot.graph.state import ResearchState
 from copilot.graph.workflow import build_hitl_research_graph
+from copilot.guardrails.input_filters import (
+    InputValidationError,
+    validate_plan_items,
+    validate_research_input,
+)
 from copilot.observability.langfuse import build_runnable_config
 from copilot.rag.ingest import ingest_pdf
 
@@ -91,13 +96,20 @@ async def stream_research(
     checkpointer: Annotated[Any, Depends(get_checkpointer_dep)],
 ) -> EventSourceResponse:
     """Start a research run and stream node updates until the HITL approval pause."""
+    try:
+        clean_topic = validate_research_input(request.topic)
+    except InputValidationError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    capped_loops = min(request.max_loops, settings.max_research_loops)
+
     thread_id = str(uuid.uuid4())
-    run_record = ResearchRun(thread_id=thread_id, topic=request.topic, status="initialized")
+    run_record = ResearchRun(thread_id=thread_id, topic=clean_topic, status="initialized")
     db.add(run_record)
     await db.commit()
 
     initial_state = ResearchState(
-        topic=request.topic,
+        topic=clean_topic,
         plan=[],
         research_notes=[],
         draft_report="",
@@ -105,7 +117,7 @@ async def stream_research(
         critique_score=0,
         revision_needed=False,
         iteration=0,
-        max_iterations=request.max_loops,
+        max_iterations=capped_loops,
         enable_web=request.enable_web,
         enable_rag=request.enable_rag,
         status="initialized",
@@ -115,7 +127,7 @@ async def stream_research(
     config = build_runnable_config(thread_id)
 
     async def event_generator() -> AsyncGenerator[dict[str, str], None]:
-        yield _sse_event("started", {"thread_id": thread_id, "topic": request.topic})
+        yield _sse_event("started", {"thread_id": thread_id, "topic": clean_topic})
         try:
             async for chunk in graph.astream(initial_state, config=config, stream_mode="updates"):
                 for node_name, node_output in chunk.items():
@@ -155,13 +167,19 @@ async def approve_and_resume(
     checkpointer: Annotated[Any, Depends(get_checkpointer_dep)],
 ) -> EventSourceResponse:
     """Approve or edit the research plan and stream the remaining workflow execution."""
+
+
+    try:
+        clean_plan = validate_plan_items(request.updated_plan)
+    except InputValidationError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     graph = build_hitl_research_graph(checkpointer=checkpointer)
     config = build_runnable_config(request.thread_id)
 
-    if request.updated_plan is not None:
+    if clean_plan is not None:
         await graph.aupdate_state(
             config,
-            {"plan": request.updated_plan, "status": "approved"},
+            {"plan": clean_plan, "status": "approved"},
         )
 
     stmt = select(ResearchRun).where(ResearchRun.thread_id == request.thread_id)
