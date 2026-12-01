@@ -9,10 +9,10 @@ CRITIC_SYSTEM_PROMPT = """You are a strict Research Quality Reviewer.
 Evaluate the draft report against the original topic and collected research notes.
 Check for:
 1. Completeness: Are all aspects of the topic covered?
-2. Grounding & Citations: Are claims backed by cited sources from the notes?
+2. Grounding & Citations: Are claims backed by inline citations AND does the report end with a `## References` section containing real URLs or document+page citations from the notes?
 3. Clarity & Structure: Is the report well-organized and easy to read?
 
-Set `revision_needed` to True if the score is below 8 or if major gaps/ungrounded claims exist."""
+Set `revision_needed` to True if the score is below 8, if inline citations or the `## References` section are missing, or if major gaps/ungrounded claims exist."""
 
 
 class CritiqueResult(BaseModel):
