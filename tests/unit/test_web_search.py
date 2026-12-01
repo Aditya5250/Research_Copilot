@@ -33,7 +33,7 @@ def test_run_tavily_search_parses_results(monkeypatch: pytest.MonkeyPatch) -> No
 
 
 def test_web_search_tool_handles_missing_key(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("TAVILY_API_KEY", raising=False)
+    monkeypatch.setenv("TAVILY_API_KEY", "")
     from copilot.config import get_settings
 
     get_settings.cache_clear()

@@ -6,8 +6,8 @@ from evals.metrics import compute_fact_recall, count_citations, evaluate_report
 
 
 def test_langfuse_returns_none_without_keys(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("LANGFUSE_PUBLIC_KEY", raising=False)
-    monkeypatch.delenv("LANGFUSE_SECRET_KEY", raising=False)
+    monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "")
+    monkeypatch.setenv("LANGFUSE_SECRET_KEY", "")
     get_settings.cache_clear()
 
     assert get_langfuse_callback() is None

@@ -2,6 +2,7 @@ from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import HumanMessage, SystemMessage
 
 from copilot.agents.base import BaseAgent
+from copilot.llm.wrappers import extract_text_content
 
 WRITER_SYSTEM_PROMPT = """You are an expert Technical & Market Research Writer.
 Synthesize the provided research notes into a clear, well-structured Markdown report.
@@ -46,4 +47,4 @@ class WriterAgent(BaseAgent):
         ]
 
         response = await self.llm.ainvoke(messages)
-        return str(response.content)
+        return extract_text_content(response.content)

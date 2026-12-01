@@ -16,7 +16,16 @@ def stream_sse_events(
         httpx.Client(timeout=timeout) as client,
         client.stream("POST", url, json=payload) as response,
     ):
-        response.raise_for_status()
+        if response.status_code >= 400:
+            raw_err = response.read().decode("utf-8", errors="replace")
+            try:
+                err_json = json.loads(raw_err)
+                detail = err_json.get("detail", raw_err)
+            except json.JSONDecodeError:
+                detail = raw_err
+            yield "error", {"detail": f"HTTP {response.status_code}: {detail}"}
+            return
+
         for raw_line in response.iter_lines():
             line = raw_line.strip()
             if not line:

@@ -152,7 +152,7 @@ async def stream_research(
                 run_record.status = "completed"
                 await db.commit()
                 yield _sse_event("completed", {"thread_id": thread_id, "state": snapshot.values})
-        except (ValueError, RuntimeError, OSError) as exc:
+        except Exception as exc:  # noqa: BLE001
             run_record.status = "failed"
             await db.commit()
             yield _sse_event("error", {"thread_id": thread_id, "detail": str(exc)})
@@ -208,7 +208,7 @@ async def approve_and_resume(
                 "completed",
                 {"thread_id": request.thread_id, "state": final_values},
             )
-        except (ValueError, RuntimeError, OSError) as exc:
+        except Exception as exc:  # noqa: BLE001
             if run_record is not None:
                 run_record.status = "failed"
                 await db.commit()

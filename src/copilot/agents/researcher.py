@@ -4,7 +4,7 @@ from langchain_core.tools import BaseTool
 from pydantic import BaseModel, Field
 
 from copilot.agents.base import BaseAgent
-from copilot.llm.wrappers import with_tools
+from copilot.llm.wrappers import extract_text_content, with_tools
 from copilot.tools.web_search import web_search_tool
 
 RESEARCHER_SYSTEM_PROMPT = """You are an expert AI Research Assistant.
@@ -53,7 +53,7 @@ class ResearcherAgent(BaseAgent):
             if not isinstance(response, AIMessage) or not response.tool_calls:
                 return ResearchOutput(
                     query=query,
-                    summary=str(response.content),
+                    summary=extract_text_content(response.content),
                     tool_calls_made=tool_calls_made,
                 )
 
@@ -75,6 +75,6 @@ class ResearcherAgent(BaseAgent):
         final_response = await self.llm.ainvoke(messages)
         return ResearchOutput(
             query=query,
-            summary=str(final_response.content),
+            summary=extract_text_content(final_response.content),
             tool_calls_made=tool_calls_made,
         )

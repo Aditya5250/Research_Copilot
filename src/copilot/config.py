@@ -22,7 +22,9 @@ class Settings(BaseSettings):
     # LLM Configuration
     anthropic_api_key: str | None = None
     openai_api_key: str | None = None
-    default_llm_provider: Literal["anthropic", "openai"] = "anthropic"
+    gemini_api_key: str | None = None
+    gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai/"
+    default_llm_provider: Literal["anthropic", "openai", "gemini"] = "anthropic"
     default_model_name: str = "claude-3-5-sonnet-20241022"
 
     # Embedding / RAG
