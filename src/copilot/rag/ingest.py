@@ -83,8 +83,9 @@ async def ingest_pdf(
     pdf_source: Path | bytes,
     chunk_size: int = 800,
     chunk_overlap: int = 150,
+    batch_size: int = 50,
 ) -> Document:
-    """Parse, embed, and store a PDF document and its chunks in Postgres."""
+    """Parse, embed, and store a PDF document and its chunks in Postgres in batches."""
     total_pages, text_chunks = extract_pdf_chunks(
         pdf_source=pdf_source,
         chunk_size=chunk_size,
@@ -94,22 +95,26 @@ async def ingest_pdf(
     if not text_chunks:
         raise ValueError(f"No extractable text found in PDF: {filename}")
 
-    vectors = await embed_texts([c.content for c in text_chunks])
-
     doc = Document(filename=filename, total_pages=total_pages)
     session.add(doc)
     await session.flush()
 
-    for chunk, vector in zip(text_chunks, vectors, strict=True):
-        session.add(
-            DocumentChunk(
-                document_id=doc.id,
-                chunk_index=chunk.chunk_index,
-                page_number=chunk.page_number,
-                content=chunk.content,
-                embedding=vector,
-            )
+    for start in range(0, len(text_chunks), batch_size):
+        batch = text_chunks[start : start + batch_size]
+        vectors = await embed_texts([c.content for c in batch])
+        session.add_all(
+            [
+                DocumentChunk(
+                    document_id=doc.id,
+                    chunk_index=chunk.chunk_index,
+                    page_number=chunk.page_number,
+                    content=chunk.content,
+                    embedding=vector,
+                )
+                for chunk, vector in zip(batch, vectors, strict=True)
+            ]
         )
+        await session.flush()
 
     await session.commit()
     await session.refresh(doc)

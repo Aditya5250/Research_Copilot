@@ -82,8 +82,6 @@ async def upload_document(
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"PDF ingestion failed: {exc}") from exc
-    except Exception as exc:  # noqa: BLE001
-        raise HTTPException(status_code=500, detail=f"PDF ingestion failed: {exc}") from exc
 
     return UploadResponse(
         document_id=doc.id,

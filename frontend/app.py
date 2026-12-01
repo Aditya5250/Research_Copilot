@@ -38,12 +38,24 @@ with st.sidebar:
     if uploaded_file is not None and st.button("Index PDF"):
         with st.spinner("Ingesting and embedding PDF..."):
             files = {"file": (uploaded_file.name, uploaded_file.getvalue(), "application/pdf")}
-            resp = httpx.post(f"{API_BASE_URL}/documents/upload", files=files, timeout=120.0)
-            if resp.status_code == 200:
-                data = resp.json()
-                st.success(f"Indexed {data['filename']} ({data['total_pages']} pages)")
-            else:
-                st.error(f"Upload failed: {resp.text}")
+            try:
+                resp = httpx.post(f"{API_BASE_URL}/documents/upload", files=files, timeout=180.0)
+                if resp.status_code == 200:
+                    data = resp.json()
+                    st.success(f"Indexed {data['filename']} ({data['total_pages']} pages)")
+                elif "<!doctype html>" in resp.text.lower() or resp.status_code in {502, 504}:
+                    st.error(
+                        f"Upload failed (HTTP {resp.status_code}): Server timed out or exceeded "
+                        "free-tier memory (512 MB). Try a smaller PDF or split large books into chapters."
+                    )
+                else:
+                    try:
+                        detail = resp.json().get("detail", resp.text)
+                    except ValueError:
+                        detail = resp.text
+                    st.error(f"Upload failed: {detail}")
+            except httpx.HTTPError as exc:
+                st.error(f"Upload request failed: {exc}")
 
     st.divider()
     st.header("Research Settings")
