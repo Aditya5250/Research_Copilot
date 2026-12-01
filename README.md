@@ -1,35 +1,64 @@
 # AI Research Copilot
 
-A production-grade, stateful Multi-Agent AI Research Platform built with **LangGraph**, **pgvector**, **FastAPI**, and **Streamlit**.
+A production-grade, stateful **Multi-Agent AI Research Platform** built with **LangGraph**, **PostgreSQL + pgvector**, **FastAPI (SSE)**, **Streamlit**, **Langfuse**, and **GitHub Actions CI**.
 
-## Features
-- **Multi-Agent Orchestration**: Planner, Researcher, Writer, and Critic collaborating via a stateful, cyclical graph.
-- **Hybrid RAG**: Integrated web search (Tavily) + semantic vector search over uploaded documents (pgvector).
-- **Human-in-the-Loop (HITL)**: Graph interrupts before research execution for human inspection, plan editing, and approval.
-- **Live Streaming**: Server-Sent Events (SSE) stream agent thoughts, node transitions, and token generation in real time.
-- **Production Observability**: Full execution tracing, cost tracking, and token usage via Langfuse.
-- **Rigorous Evaluation**: Automated benchmark test suite using RAGAS for faithfulness and relevance scoring.
+## Architecture
 
-## Quickstart (Development)
+```mermaid
+flowchart LR
+    U[User / Streamlit UI] -->|REST & SSE| API[FastAPI + Guardrails]
+    API --> G[LangGraph StateGraph]
+    G --> P[Planner Agent]
+    P -->|HITL Approval Interrupt| R[Researcher Agent]
+    R -->|Web Search| T[Tavily API]
+    R -->|Vector RAG| V[(Postgres + pgvector)]
+    R --> W[Writer Agent]
+    W --> C[Critic Agent]
+    C -->|Revision Needed| R
+    C -->|Approved| API
+    G -.->|Checkpoints| V
+    G -.->|Traces & Cost| LF[Langfuse]
+```
 
-### 1. Start Postgres with pgvector
-```bash
+## Key Features
+- **Multi-Agent Orchestration**: `Planner -> Researcher -> Writer -> Critic` cyclical LangGraph workflow with automated quality revision loops.
+- **Hybrid RAG**: Combines live web search (Tavily with exponential backoff retries) and semantic vector search over uploaded PDFs (`pgvector`).
+- **Human-in-the-Loop (HITL)**: Pauses after planning (`AsyncPostgresSaver` checkpoints) so users can inspect, edit, and approve sub-questions before deep research.
+- **Real-Time Streaming**: Server-Sent Events (SSE) stream node updates to the Streamlit UI.
+- **Guardrails & Hardening**: Prompt-injection filtering, loop caps, and token budget tracking.
+- **Observability & Evals**: Langfuse tracing and automated golden-dataset evaluations (`evals/run_evals.py`).
+
+## Quickstart (Docker Compose)
+
+1. Create your `.env` file from the template:
+   ```bash
+   cp .env.example .env
+   # Add ANTHROPIC_API_KEY / OPENAI_API_KEY and TAVILY_API_KEY
+   ```
+2. Launch the full stack (`postgres` + `backend` + `frontend`):
+   ```bash
+   docker compose up --build
+   ```
+3. Access the services:
+   - **Streamlit UI**: http://localhost:8501
+   - **FastAPI Docs**: http://localhost:8000/docs
+
+## Local Development (Without Docker for App)
+```powershell
 docker compose up -d postgres
+.\.venv\Scripts\python.exe -m uvicorn copilot.main:app --reload --port 8000
+.\.venv\Scripts\python.exe -m streamlit run frontend/app.py
 ```
 
-### 2. Configure Environment
-```bash
-cp .env.example .env
-# Fill in ANTHROPIC_API_KEY, TAVILY_API_KEY, etc.
+## Quality Checks & Evals
+```powershell
+.\.venv\Scripts\ruff.exe check src tests frontend evals
+.\.venv\Scripts\mypy.exe src
+.\.venv\Scripts\pytest.exe -v
+.\.venv\Scripts\python.exe -m evals.run_evals
 ```
 
-### 3. Run FastAPI Backend
-```bash
-uv run uvicorn copilot.main:app --reload --port 8000
-```
-Visit API docs at `http://localhost:8000/docs`.
-
-### 4. Run Streamlit UI
-```bash
-uv run streamlit run frontend/app.py
-```
+## Cloud Deployment Guide (Render / Railway + Neon)
+1. **Database**: Provision a managed PostgreSQL database with `pgvector` enabled (e.g., [Neon](https://neon.tech) or Supabase) and set `DATABASE_URL` + `CHECKPOINT_DB_URL`.
+2. **Backend Service**: Deploy `docker/Dockerfile.backend` on Render or Railway (port `8000`), adding your `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `TAVILY_API_KEY`, `LANGFUSE_*`, and DB URLs as environment variables.
+3. **Frontend Service**: Deploy `docker/Dockerfile.frontend` on Render or Railway (port `8501`), setting `API_BASE_URL=https://<your-backend-url>/api`.

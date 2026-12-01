@@ -12,10 +12,40 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d research_copilot"]
+      test: [ "CMD-SHELL", "pg_isready -U postgres -d research_copilot" ]
       interval: 5s
       timeout: 5s
       retries: 5
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+    container_name: research_copilot_backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/research_copilot
+      CHECKPOINT_DB_URL: postgresql://postgres:postgres@postgres:5432/research_copilot
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.frontend
+    container_name: research_copilot_frontend
+    restart: unless-stopped
+    environment:
+      API_BASE_URL: http://backend:8000/api
+    ports:
+      - "8501:8501"
+    depends_on:
+      - backend
 
 volumes:
   pgdata:
