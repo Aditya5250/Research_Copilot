@@ -1,6 +1,13 @@
 # AI Research Copilot
 
-A production-grade, stateful **Multi-Agent AI Research Platform** built with **LangGraph**, **PostgreSQL + pgvector**, **FastAPI (SSE)**, **Streamlit**, **Langfuse**, and **GitHub Actions CI**.
+[![CI](https://github.com/Aditya5250/Research_Copilot/actions/workflows/ci.yml/badge.svg)](https://github.com/Aditya5250/Research_Copilot/actions/workflows/ci.yml)
+
+A production-grade, stateful **Multi-Agent AI Research Platform** built with **LangGraph**, **PostgreSQL + pgvector**, **FastAPI (SSE)**, **Streamlit**, **Langfuse**, and **GitHub Actions CI/CD**.
+
+## Live Demo
+- **Streamlit Web UI**: https://research-copilot-ui-v855.onrender.com
+- **FastAPI Swagger Docs**: https://research-copilot-api-66ul.onrender.com/docs
+- **Health Check**: https://research-copilot-api-66ul.onrender.com/api/health
 
 ## Architecture
 
